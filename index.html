@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飛輪齒廓精確幾何建構與多目鏈條滾子量測器 (10T-55T 完整版)</title>
+<style>
+  /* 設計變數與暗色工程主題 */
+  :root {
+    --bg-dark: #0f172a;
+    --bg-panel: #1e293b;
+    --bg-card: #0b1120;
+    --border: #334155;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --cyan: #38bdf8;
+    --amber: #fbbf24;
+    --emerald: #34d399;
+    --rose: #fb7185;
+  }
+
+  /* 修正全域重設選擇器為星號 (*) */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  /* 左側參數面板 */
+  .sidebar-left {
+    width: 365px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .preset-bar {
+    background: linear-gradient(135deg, #0c4a6e 0%, #1e3a8a 100%);
+    border: 1px solid #38bdf8;
+    border-radius: 9px;
+    padding: 11px;
+  }
+
+  .preset-bar h3 {
+    font-size: 13px;
+    color: #fff;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .preset-bar h3 span {
+    font-size: 11px;
+    color: #bae6fd;
+    font-weight: normal;
+  }
+
+  .preset-select {
+    width: 100%;
+    background: #0f172a;
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    padding: 7px 9px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .preset-select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.4);
+  }
+
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cyan);
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .field label {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .field input, .field select, .field textarea {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #fff;
+    padding: 5px 7px;
+    border-radius: 5px;
+    font-size: 12px;
+    width: 100%;
+    font-family: inherit;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--cyan);
+  }
+
+  .calc-results {
+    margin-top: 8px;
+    padding: 7px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    border-radius: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    text-align: center;
+  }
+
+  .calc-item span {
+    display: block;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .calc-item strong {
+    font-size: 13px;
+    color: var(--emerald);
+    font-family: monospace;
+  }
+
+  /* 加寬齒位管理樣式 */
+  .wide-box {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .quick-wide-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .btn-mini {
+    background: #1e293b;
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+
+  .btn-mini:hover {
+    background: rgba(251, 191, 36, 0.2);
+  }
+
+  .wide-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 76px;
+    overflow-y: auto;
+    padding: 4px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 5px;
+  }
+
+  .wide-tag {
+    background: rgba(251, 191, 36, 0.18);
+    color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: monospace;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .wide-tag:hover {
+    background: rgba(251, 113, 133, 0.25);
+    border-color: #fb7185;
+    color: #fecdd3;
+  }
+
+  /* 中央 CAD 畫布區 */
+  .canvas-area {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #070b14;
+  }
+
+  .toolbar {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-tool {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .btn-tool:hover {
+    background: #475569;
+    border-color: var(--cyan);
+  }
+
+  canvas {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  /* 右側量測與運動學面板 */
+  .sidebar-right {
+    width: 340px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .metric-card {
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .metric-card h4 {
+    font-size: 12px;
+    color: var(--amber);
+    margin-bottom: 6px;
+  }
+
+  .target-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .target-item {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    border-radius: 6px;
+    padding: 6px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .target-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--rose);
+    font-family: monospace;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  th, td {
+    border: 1px solid var(--border);
+    padding: 4px 3px;
+  }
+
+  th {
+    background: #0f172a;
+    color: var(--text-muted);
+    position: sticky;
+    top: 0;
+  }
+
+  .tag-in {
+    color: var(--cyan);
+    font-weight: 600;
+  }
+
+  .tag-out {
+    color: var(--amber);
+    font-weight: 600;
+  }
+
+  .row-target {
+    background: rgba(251, 191, 36, 0.16);
+  }
+</style>
+</head>
+<body>
+
+  <!-- 左側控制面板 -->
+  <div class="sidebar-left">
+    <!-- 1. 10T - 55T 全齒數下拉選單（含 36T 雙款式） -->
+    <div class="preset-bar">
+      <h3>⚡ 選擇標準齒片規格 <span>10T ～ 55T (共47款)</span></h3>
+      <select id="presetSelect" class="preset-select" onchange="applyPreset(this.value)"></select>
+    </div>
+
+    <!-- 2. 齒片基礎尺寸 -->
+    <div class="section">
+      <div class="section-title">1. 齒片基礎尺寸與連鎖公式</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>齒數 (n)</label>
+          <input type="number" id="teeth" value="15" min="10" max="60" step="1">
+        </div>
+        <div class="field">
+          <label>基礎節距 P (mm)</label>
+          <input type="number" id="pitch" value="12.40" step="0.005">
+        </div>
+        <div class="field">
+          <label>齒高 H (mm)</label>
+          <input type="number" id="toothHeight" value="4.45" step="0.01">
+        </div>
+        <div class="field">
+          <label>驅動弧 L (mm)</label>
+          <input type="number" id="arcL" value="3.40" step="0.01">
+        </div>
+      </div>
+      <div class="calc-results">
+        <div class="calc-item"><span>節圓徑 Dr</span><strong id="outDr">59.64</strong></div>
+        <div class="calc-item"><span>齒底徑 D_root</span><strong id="outDroot">52.84</strong></div>
+        <div class="calc-item"><span>齒頂徑 D_tip</span><strong id="outDtip">61.74</strong></div>
+      </div>
+    </div>
+
+    <!-- 3. 齒面夾角、齒寬與任意多組加寬齒設定 -->
+    <div class="section">
+      <div class="section-title">2. 齒面夾角、齒寬與雙圓弧約束</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>非驅動弧 R (mm)</label>
+          <input type="number" id="arcR" value="4.20" step="0.01">
+        </div>
+        <div class="field">
+          <label>齒頂寬 W (mm)</label>
+          <input type="number" id="tipWidth" value="3.35" step="0.01">
+        </div>
+        <div class="field">
+          <label>驅動面夾角 (°)</label>
+          <input type="number" id="angDrive" value="98" step="0.1">
+        </div>
+        <div class="field">
+          <label>非驅動面夾角 (°)</label>
+          <input type="number" id="angCoast" value="98" step="0.1">
+        </div>
+      </div>
+
+      <div class="wide-box">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#fbbf24; font-weight:600;">
+          <input type="checkbox" id="enableWide" checked> 啟用避鏈槽加寬補強齒 (多齒位自訂)
+        </label>
+
+        <div class="field">
+          <label>加寬齒位編號 (支援逗號、頓號、空格或範圍如 1-2, 11-12)</label>
+          <textarea id="wideTeethList" rows="2" placeholder="例如: 1,2,6,7 或 1,2、11,12、21,22、31,32、41,42">1,2,6,7</textarea>
+        </div>
+
+        <div class="quick-wide-btns">
+          <button type="button" class="btn-mini" onclick="setWidePattern('1,2,6,7')">示例: 1,2,6,7</button>
+          <button type="button" class="btn-mini" onclick="setWidePattern('1,2,11,12,21,22,31,32,41,42')">大盤: 每10齒加寬2齒</button>
+          <button type="button" class="btn-mini" onclick="setWidePattern('')">清空</button>
+        </div>
+
+        <div id="wideTagsContainer" class="wide-tags"></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>加寬非驅動角 (°)</label>
+            <input type="number" id="wideAngCoast" value="118" step="0.1">
+          </div>
+          <div class="field">
+            <label>加寬弧 R (mm)</label>
+            <input type="number" id="wideArcR" value="3.85" step="0.01">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 鏈條滾子與內外鏈片節距 -->
+    <div class="section">
+      <div class="section-title">3. 鏈條滾子與內外鏈片節距</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>滾子直徑 d (mm)</label>
+          <input type="number" id="rollerDia" value="7.60" step="0.05">
+        </div>
+        <div class="field">
+          <label>展開滾子數</label>
+          <input type="number" id="rollerCount" value="8" min="4" max="35">
+        </div>
+        <div class="field">
+          <label>外鏈片節距 P_out (mm)</label>
+          <input type="number" id="pitchOut" value="12.59" step="0.01">
+        </div>
+        <div class="field">
+          <label>內鏈片節距 P_in (mm)</label>
+          <input type="number" id="pitchIn" value="12.68" step="0.01">
+        </div>
+      </div>
+      <div class="field" style="margin-top:6px;">
+        <label>第 1 目鏈節類型 (12 點鐘方向)</label>
+        <select id="startLinkType">
+          <option value="in">第1目為內片 (12.68 → 12.59 交替)</option>
+          <option value="out">第1目為外片 (12.59 → 12.68 交替)</option>
+        </select>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px; margin-top:7px;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:11px; color:#94a3b8;">
+          <input type="checkbox" id="autoHalfWrap" checked> 齒數放大時自動增加滾子數以涵蓋至 6~7 點鐘方向
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:11px; color:#38bdf8;">
+          <input type="checkbox" id="showConstruction" checked> 顯示線段 1 / 線段 2 (180°/n) / 齒號標記
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中央畫布區 -->
+  <div class="canvas-area">
+    <div class="toolbar">
+      <button class="btn-tool" onclick="resetView()">🔍 全視圖 (Fit)</button>
+      <button class="btn-tool" onclick="focus12()">🕛 對焦 12 點鐘雙相切基準</button>
+      <button class="btn-tool" onclick="focus67()">🕕 對焦 6~7 點鐘量測區</button>
+      <span style="margin-left:auto; font-size:11px; color:var(--text-muted);">滾輪縮放 ｜ 左鍵按住平移 ｜ 金色齒廓為加寬補強齒</span>
+    </div>
+    <canvas id="cadCanvas"></canvas>
+  </div>
+
+  <!-- 右側量測與運動學面板 -->
+  <div class="sidebar-right">
+    <div class="metric-card">
+      <h4>📐 6～7 點鐘方向：滾子中心 → 當齒驅動齒尖距離</h4>
+      <div class="target-list" id="target67List"></div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:6px; border-top:1px solid rgba(251,191,36,0.2); padding-top:4px;">
+        自動偵測方位角 <strong style="color:#fbbf24;">235° ~ 295° (6~7點鐘)</strong> 之目標滾子
+      </div>
+    </div>
+
+    <div class="section" style="flex:1; overflow-y:auto;">
+      <div class="section-title">逆時針逐顆滾子運動學明細表</div>
+      <table>
+        <thead>
+          <tr>
+            <th>滾子</th>
+            <th>對應齒</th>
+            <th>鏈節</th>
+            <th>中心→齒尖</th>
+            <th>鐘點方位</th>
+          </tr>
+        </thead>
+        <tbody id="rollerTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('cadCanvas');
+const ctx = canvas.getContext('2d');
+
+let view = { x: 0, y: 0, scale: 8 };
+let isDragging = false, lastMouse = { x: 0, y: 0 };
+let simState = {};
+
+// 10T ~ 55T 完整規格表（36T 拆分為 36_1 與 36_2 避免鍵名覆蓋）
+const SPROCKET_SPECS = {
+  10: { label: "10T ", P: 12.40, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 118, wideC: 118, wideR: 3.50 },
+  11: { label: "11T GMX ", P: 12.40, H: 4.50, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 118, wideC: 118, wideR: 3.50 },
+  12: { label: "12T ", P: 12.40, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 93, angC: 113, wideC: 113, wideR: 3.85 },
+  13: { label: "13T GMX ", P: 12.54, H: 4.40, L: 3.75, R: 4.20, W: 3.55, angD: 98, angC: 98, wideC: 113, wideR: 3.85 },
+  14: { label: "14T ", P: 12.35, H: 4.75, L: 3.40, R: 4.15, W: 3.35, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  15: { label: "15T ", P: 12.40, H: 4.45, L: 3.40, R: 4.20, W: 3.35, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  16: { label: "16T ", P: 12.40, H: 4.45, L: 3.35, R: 4.15, W: 3.10, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  17: { label: "17T ", P: 12.45, H: 4.45, L: 3.45, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  18: { label: "18T LG ", P: 12.45, H: 4.45, L: 3.45, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  19: { label: "19T ", P: 12.45, H: 4.40, L: 3.40, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  20: { label: "20T ", P: 12.50, H: 4.45, L: 3.45, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  21: { label: "21T LG ", P: 12.45, H: 4.40, L: 3.40, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  22: { label: "22T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  23: { label: "23T ", P: 12.60, H: 4.50, L: 3.80, R: 4.30, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  24: { label: "24T LG ", P: 12.57, H: 4.45, L: 3.75, R: 4.25, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  25: { label: "25T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  26: { label: "26T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  27: { label: "27T LG ", P: 12.57, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  28: { label: "28T ", P: 12.57, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  29: { label: "29T ", P: 12.57, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  30: { label: "30T LG ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.83, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  31: { label: "31T ", P: 12.60, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  32: { label: "32T ", P: 12.60, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  33: { label: "33T ", P: 12.60, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  34: { label: "34T LG ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.79, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  35: { label: "35T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.79, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "36_1": { label: "36T LG第一波 ", P: 12.68, H: 4.72, L: 3.88, R: 4.00, W: 2.55, angD: 97, angC: 106, wideC: 123, wideR: 3.88 },
+  "36_2": { label: "36T LG第三波 ", P: 12.58, H: 4.72, L: 3.80, R: 4.00, W: 2.55, angD: 97, angC: 106, wideC: 123, wideR: 3.88 },
+  37: { label: "37T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  38: { label: "38T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  39: { label: "39T LG ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  40: { label: "40T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  41: { label: "41T LG ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  42: { label: "42T ", P: 12.67, H: 4.71, L: 3.80, R: 4.00, W: 3.01, angD: 94, angC: 95, wideC: 112, wideR: 4.00 },
+  43: { label: "43T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  44: { label: "44T ", P: 12.65, H: 4.65, L: 3.88, R: 4.00, W: 3.00, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  45: { label: "45T LG ", P: 12.65, H: 4.65, L: 3.88, R: 4.00, W: 3.00, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  46: { label: "46T LG ", P: 12.59, H: 4.68, L: 3.75, R: 4.20, W: 3.00, angD: 97, angC: 97, wideC: 121, wideR: 3.88 },
+  47: { label: "47T ", P: 12.66, H: 4.63, L: 3.82, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  48: { label: "48T LG ", P: 12.585, H: 4.65, L: 3.75, R: 4.20, W: 3.00, angD: 92, angC: 92, wideC: 118, wideR: 3.75 },
+  49: { label: "49T ", P: 12.66, H: 4.63, L: 3.82, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  50: { label: "50T LG ", P: 12.66, H: 4.63, L: 3.82, R: 3.50, W: 3.50, angD: 97.48, angC: 97.48, wideC: 120.63, wideR: 3.88 },
+  51: { label: "51T ", P: 12.65, H: 4.70, L: 3.80, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  52: { label: "52T ", P: 12.65, H: 4.70, L: 3.80, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  53: { label: "53T ", P: 12.65, H: 4.70, L: 3.80, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  54: { label: "54T ", P: 12.65, H: 4.70, L: 3.80, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  55: { label: "55T ", P: 12.65, H: 4.70, L: 3.80, R: 3.50, W: 3.50, angD: 98, angC: 98, wideC: 118, wideR: 3.85 }
+};
+
+/**
+ * 走訪 SPROCKET_SPECS 建立下拉選單，完整呈現包含 36_1 與 36_2 的所有規格
+ */
+function initPresetDropdown() {
+  const sel = document.getElementById('presetSelect');
+  sel.innerHTML = '';
+  Object.entries(SPROCKET_SPECS).forEach(([key, spec]) => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = spec.label.trim();
+    if (key === '15') opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+/**
+ * 套用指定規格鍵值（如 "15"、"36_1"、"36_2"）至參數欄位並重繪
+ */
+function applyPreset(specKey) {
+  const p = SPROCKET_SPECS[specKey];
+  if (!p) return;
+
+  const n = parseInt(specKey, 10);
+  document.getElementById('teeth').value = n;
+  document.getElementById('pitch').value = p.P;
+  document.getElementById('toothHeight').value = p.H;
+  document.getElementById('arcL').value = p.L;
+  document.getElementById('arcR').value = p.R;
+  document.getElementById('tipWidth').value = p.W;
+  document.getElementById('angDrive').value = p.angD;
+  document.getElementById('angCoast').value = p.angC;
+  document.getElementById('wideAngCoast').value = p.wideC;
+  document.getElementById('wideArcR').value = p.wideR;
+
+  if (document.getElementById('autoHalfWrap').checked) {
+    document.getElementById('rollerCount').value = Math.floor(n / 2) + 1;
+  }
+
+  updateAndDraw();
+  resetView();
+}
+
+/**
+ * 解析加寬齒位輸入字串（支援逗號、全形逗號、頓號、空格、換行、分號與範圍如 1-2）
+ */
+function parseWideTeeth(rawStr, maxTeeth) {
+  const result = new Set();
+  if (!rawStr) return result;
+  const tokens = rawStr.split(/[,，、\s\n;；]+/).filter(Boolean);
+  tokens.forEach(tok => {
+    const rangeMatch = tok.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
+    if (rangeMatch) {
+      let a = parseInt(rangeMatch[1], 10);
+      let b = parseInt(rangeMatch[2], 10);
+      if (a > b) [a, b] = [b, a];
+      for (let k = a; k <= b; k++) {
+        if (k >= 1 && k <= maxTeeth) result.add(k);
+      }
+    } else {
+      const num = parseInt(tok, 10);
+      if (!isNaN(num) && num >= 1 && num <= maxTeeth) {
+        result.add(num);
+      }
+    }
+  });
+  return result;
+}
+
+function setWidePattern(patternStr) {
+  document.getElementById('enableWide').checked = true;
+  document.getElementById('wideTeethList').value = patternStr;
+  updateAndDraw();
+}
+
+function removeWideTooth(toothNum) {
+  const n = parseInt(document.getElementById('teeth').value, 10) || 55;
+  const curSet = parseWideTeeth(document.getElementById('wideTeethList').value, Math.max(n, 60));
+  curSet.delete(toothNum);
+  const sorted = Array.from(curSet).sort((a, b) => a - b);
+  document.getElementById('wideTeethList').value = sorted.join(',');
+  updateAndDraw();
+}
+
+function renderWideTags(wideSet, enableWide) {
+  const box = document.getElementById('wideTagsContainer');
+  box.innerHTML = '';
+  const sorted = Array.from(wideSet).sort((a, b) => a - b);
+  if (sorted.length === 0) {
+    box.innerHTML = '<span style="font-size:10.5px; color:#64748b;">目前無指定加寬齒（請在上方輸入齒位編號）</span>';
+    return;
+  }
+  sorted.forEach(num => {
+    const tag = document.createElement('span');
+    tag.className = 'wide-tag';
+    tag.style.opacity = enableWide ? '1' : '0.45';
+    tag.title = `點擊移除第 ${num} 齒`;
+    tag.innerHTML = `#${num} ×`;
+    tag.onclick = () => removeWideTooth(num);
+    box.appendChild(tag);
+  });
+}
+
+// 綁定輸入變更事件
+document.querySelectorAll('input, select, textarea').forEach(el => {
+  if (el.id !== 'presetSelect') {
+    el.addEventListener('input', updateAndDraw);
+  }
+});
+
+// 畫布縮放與平移事件
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  view.scale *= e.deltaY < 0 ? 1.15 : 0.87;
+  draw();
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => {
+  isDragging = true;
+  lastMouse = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener('mouseup', () => {
+  isDragging = false;
+});
+
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  view.x += e.clientX - lastMouse.x;
+  view.y += e.clientY - lastMouse.y;
+  lastMouse = { x: e.clientX, y: e.clientY };
+  draw();
+});
+
+function resizeCanvas() {
+  const parent = canvas.parentElement;
+  if (!parent) return;
+  canvas.width = parent.clientWidth;
+  canvas.height = Math.max(100, parent.clientHeight - 40);
+  if (view.x === 0 && view.y === 0) resetView();
+  draw();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+function resetView() {
+  const Dtip = parseFloat(document.getElementById('outDtip').textContent) || 62;
+  view.x = canvas.width / 2;
+  view.y = canvas.height / 2;
+  view.scale = (Math.min(canvas.width, canvas.height) * 0.78) / Dtip;
+  draw();
+}
+
+function focus12() {
+  const Dr = parseFloat(document.getElementById('outDr').textContent) || 60;
+  view.scale = Math.min(canvas.width, canvas.height) / 18;
+  view.x = canvas.width / 2;
+  view.y = canvas.height / 2 + (Dr / 2) * view.scale;
+  draw();
+}
+
+function focus67() {
+  const Dr = parseFloat(document.getElementById('outDr').textContent) || 60;
+  view.scale = Math.min(canvas.width, canvas.height) / 26;
+  view.x = canvas.width / 2 + (Dr * 0.14) * view.scale;
+  view.y = canvas.height / 2 - (Dr * 0.45) * view.scale;
+  draw();
+}
+
+/**
+ * 計算齒廓與齒底圓及齒面線段相切之圓弧幾何
+ */
+function buildTangentArc(P_tip, dirLine, grooveNormal, rRoot, rArc) {
+  const Ax = P_tip.x + grooveNormal.x * rArc;
+  const Ay = P_tip.y + grooveNormal.y * rArc;
+  const Rsum = rRoot + rArc;
+
+  const b = 2 * (Ax * dirLine.x + Ay * dirLine.y);
+  const c = (Ax * Ax + Ay * Ay) - Rsum * Rsum;
+  const disc = Math.max(0, b * b - 4 * c);
+
+  const s1 = (-b - Math.sqrt(disc)) / 2;
+  const s2 = (-b + Math.sqrt(disc)) / 2;
+  let s = 0;
+  if (s1 >= 0 && s2 >= 0) s = Math.min(s1, s2);
+  else if (s1 >= 0) s = s1;
+  else if (s2 >= 0) s = s2;
+  else s = Math.max(0, -b / 2);
+
+  const cx = Ax + dirLine.x * s;
+  const cy = Ay + dirLine.y * s;
+  const distC = Math.hypot(cx, cy) || 1;
+
+  return {
+    center: { x: cx, y: cy },
+    tanLine: { x: cx - grooveNormal.x * rArc, y: cy - grooveNormal.y * rArc },
+    tanRoot: { x: cx * (rRoot / distC), y: cy * (rRoot / distC) },
+    rArc
+  };
+}
+
+/**
+ * 將弧度轉換為 12 小時制鐘點字串（如 12:00, 6:30）
+ */
+function radToClockStr(rad) {
+  let deg = (rad * 180 / Math.PI) % 360;
+  if (deg < 0) deg += 360;
+  let clock = 3 - (deg / 30);
+  if (clock <= 0) clock += 12;
+  const hr = Math.floor(clock);
+  const min = Math.round((clock - hr) * 60);
+  return `${hr}:${min.toString().padStart(2, '0')}`;
+}
+
+/**
+ * 執行齒廓幾何計算、多目鏈條滾子展開與量測更新
+ */
+function updateAndDraw() {
+  const n = Math.max(3, parseInt(document.getElementById('teeth').value, 10) || 15);
+  const P = parseFloat(document.getElementById('pitch').value) || 12.40;
+  const H = parseFloat(document.getElementById('toothHeight').value) || 4.45;
+  const L = parseFloat(document.getElementById('arcL').value) || 3.40;
+  const R = parseFloat(document.getElementById('arcR').value) || 4.20;
+  const W = parseFloat(document.getElementById('tipWidth').value) || 3.35;
+  const angDrive = parseFloat(document.getElementById('angDrive').value) || 98;
+  const angCoast = parseFloat(document.getElementById('angCoast').value) || 98;
+  const rollerDia = parseFloat(document.getElementById('rollerDia').value) || 7.60;
+  const pOut = parseFloat(document.getElementById('pitchOut').value) || 12.59;
+  const pIn = parseFloat(document.getElementById('pitchIn').value) || 12.68;
+  const startType = document.getElementById('startLinkType').value;
+  const enableWide = document.getElementById('enableWide').checked;
+  const wideAngCoast = parseFloat(document.getElementById('wideAngCoast').value) || 118;
+  const wideArcR = parseFloat(document.getElementById('wideArcR').value) || 3.85;
+
+  // 僅在目前下拉選單所選款式之齒數與 n 不符時才同步，避免覆蓋 36_1 / 36_2 的選擇
+  const presetSel = document.getElementById('presetSelect');
+  const currentPresetKey = presetSel.value;
+  const currentPresetTeeth = parseInt(currentPresetKey, 10);
+  if (currentPresetTeeth !== n) {
+    if (n === 36) {
+      if (SPROCKET_SPECS["36_1"]) presetSel.value = "36_1";
+    } else if (SPROCKET_SPECS[n]) {
+      presetSel.value = String(n);
+    }
+  }
+
+  const wideSet = parseWideTeeth(document.getElementById('wideTeethList').value, n);
+  renderWideTags(wideSet, enableWide);
+
+  let rollerCount = Math.max(1, parseInt(document.getElementById('rollerCount').value, 10) || 8);
+  if (document.getElementById('autoHalfWrap').checked) {
+    rollerCount = Math.floor(n / 2) + 1;
+    document.getElementById('rollerCount').value = rollerCount;
+  }
+
+  // 1. 連鎖公式計算節圓徑、齒底徑與齒頂徑
+  const Dr = P / Math.sin(Math.PI / n);
+  const Droot = Dr - 2 * L;
+  const Dtip = Droot + 2 * H;
+
+  document.getElementById('outDr').textContent = Dr.toFixed(2);
+  document.getElementById('outDroot').textContent = Droot.toFixed(2);
+  document.getElementById('outDtip').textContent = Dtip.toFixed(2);
+
+  const rPitch = Dr / 2;
+  const rRoot = Math.max(0.5, Droot / 2);
+  const rTip = Math.max(rRoot + 0.5, Dtip / 2);
+  const dTheta = (2 * Math.PI) / n;
+  const halfTheta = Math.PI / n;
+  const halfTipAng = Math.asin(Math.min(0.9, (W / 2) / rTip));
+
+  // 2. 建構每一齒幾何（支援指定齒號套用加寬非驅動角與加寬弧 R）
+  const teethGeom = [];
+  for (let i = 0; i < n; i++) {
+    const toothIndex = i + 1;
+    const cAng = (Math.PI / 2 - halfTheta) + i * dTheta;
+    const angD = cAng + halfTipAng;
+    const angC = cAng - halfTipAng;
+
+    const P_drive = { x: rTip * Math.cos(angD), y: rTip * Math.sin(angD) };
+    const P_coast = { x: rTip * Math.cos(angC), y: rTip * Math.sin(angC) };
+
+    const dx = P_coast.x - P_drive.x;
+    const dy = P_coast.y - P_drive.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const uDC = { x: dx / len, y: dy / len };
+    const uCD = { x: -uDC.x, y: -uDC.y };
+
+    const radD = angDrive * Math.PI / 180;
+    const dirDrive = {
+      x: uDC.x * Math.cos(radD) + uDC.y * Math.sin(radD),
+      y: -uDC.x * Math.sin(radD) + uDC.y * Math.cos(radD)
+    };
+    const grooveNormDrive = { x: dirDrive.y, y: -dirDrive.x };
+
+    const isWide = enableWide && wideSet.has(toothIndex);
+    const curAngCoast = isWide ? wideAngCoast : angCoast;
+    const curR = isWide ? wideArcR : R;
+    const radC = curAngCoast * Math.PI / 180;
+    const dirCoast = {
+      x: uCD.x * Math.cos(radC) - uCD.y * Math.sin(radC),
+      y: uCD.x * Math.sin(radC) + uCD.y * Math.cos(radC)
+    };
+    const grooveNormCoast = { x: -dirCoast.y, y: dirCoast.x };
+
+    const filletDrive = buildTangentArc(P_drive, dirDrive, grooveNormDrive, rRoot, L);
+    const filletCoast = buildTangentArc(P_coast, dirCoast, grooveNormCoast, rRoot, curR);
+
+    teethGeom.push({
+      idx: toothIndex,
+      isWide,
+      cAng,
+      P_drive,
+      P_coast,
+      dirDrive,
+      grooveNormDrive,
+      filletDrive,
+      filletCoast,
+      curR
+    });
+  }
+
+  // 3. 第 1 滾子（12 點鐘方向）雙相切定位
+  const rRoller = rollerDia / 2;
+  const t0 = teethGeom[0];
+  const roller1Contact = buildTangentArc(t0.P_drive, t0.dirDrive, t0.grooveNormDrive, rRoot, rRoller);
+  const r1Center = roller1Contact.center;
+  const rollerOrbitR = Math.max(1, Math.hypot(r1Center.x, r1Center.y));
+  let curAng = Math.atan2(r1Center.y, r1Center.x);
+
+  // 4. 逆時針展開滾子並計算距離量測
+  const rollers = [];
+  const target67Rollers = [];
+
+  for (let m = 0; m < rollerCount; m++) {
+    const refTooth = teethGeom[m % n];
+    const rx = rollerOrbitR * Math.cos(curAng);
+    const ry = rollerOrbitR * Math.sin(curAng);
+
+    const distToTip = Math.hypot(rx - refTooth.P_drive.x, ry - refTooth.P_drive.y);
+
+    const isInner = (startType === 'in') ? (m % 2 === 0) : (m % 2 === 1);
+    const nextPitch = isInner ? pIn : pOut;
+
+    let deg = (curAng * 180 / Math.PI) % 360;
+    if (deg < 0) deg += 360;
+    const isTarget67 = (deg >= 235 && deg <= 295);
+
+    const item = {
+      num: m + 1,
+      toothNum: refTooth.idx,
+      isWideTooth: refTooth.isWide,
+      x: rx,
+      y: ry,
+      ang: curAng,
+      deg,
+      clockStr: radToClockStr(curAng),
+      linkType: isInner ? '內片' : '外片',
+      nextPitch,
+      distToTip,
+      targetTip: refTooth.P_drive,
+      isTarget67
+    };
+    rollers.push(item);
+    if (isTarget67) target67Rollers.push(item);
+
+    const stepAng = 2 * Math.asin(Math.min(0.99, nextPitch / (2 * rollerOrbitR)));
+    curAng += stepAng;
+  }
+
+  simState = {
+    n, P, H, L, R, W, rollerDia, Dr, Droot, Dtip,
+    rPitch, rRoot, rTip, teethGeom, rollers, roller1Contact, target67Rollers
+  };
+
+  // 更新 6~7 點鐘方向目標卡片
+  const targetBox = document.getElementById('target67List');
+  targetBox.innerHTML = '';
+  if (target67Rollers.length === 0) {
+    targetBox.innerHTML = '<div style="font-size:11px; color:#94a3b8;">請增加展開滾子數以涵蓋 6~7 點鐘方向。</div>';
+  } else {
+    target67Rollers.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'target-item';
+      div.innerHTML = `
+        <div>
+          <div style="font-weight:700; color:#fff;">第 ${r.num} 滾子 → 第 ${r.toothNum} 齒驅動尖 ${r.isWideTooth ? '<span style="color:#fbbf24;font-size:10px;">[加寬]</span>' : ''}</div>
+          <div style="font-size:10px; color:#94a3b8;">方位 ${r.clockStr} 點鐘 (${r.deg.toFixed(1)}°)</div>
+        </div>
+        <div class="target-val">${r.distToTip.toFixed(2)} mm</div>
+      `;
+      targetBox.appendChild(div);
+    });
+  }
+
+  // 更新逆時針逐顆滾子運動學明細表
+  const tbody = document.getElementById('rollerTable');
+  tbody.innerHTML = '';
+  rollers.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.isTarget67) tr.className = 'row-target';
+    tr.innerHTML = `
+      <td><strong>#${r.num}</strong></td>
+      <td>第${r.toothNum}齒${r.isWideTooth ? '★' : ''}</td>
+      <td class="${r.linkType === '內片' ? 'tag-in' : 'tag-out'}">${r.linkType}(${r.nextPitch.toFixed(2)})</td>
+      <td style="font-family:monospace; font-weight:700; color:${r.isTarget67 ? '#fb7185' : '#fff'};">${r.distToTip.toFixed(2)}</td>
+      <td style="color:#94a3b8;">${r.clockStr}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  draw();
+}
+
+function toScreen(x, y) {
+  return { x: view.x + x * view.scale, y: view.y - y * view.scale };
+}
+
+function drawArcBetween(ctx, center, pStart, pEnd, r) {
+  const cSc = toScreen(center.x, center.y);
+  const a1 = Math.atan2(-(pStart.y - center.y), pStart.x - center.x);
+  const a2 = Math.atan2(-(pEnd.y - center.y), pEnd.x - center.x);
+  let diff = a2 - a1;
+  while (diff <= -Math.PI) diff += 2 * Math.PI;
+  while (diff > Math.PI) diff -= 2 * Math.PI;
+  ctx.arc(cSc.x, cSc.y, Math.max(0.5, r * view.scale), a1, a2, diff < 0);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const s = simState;
+  if (!s.n) return;
+
+  const origin = toScreen(0, 0);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, origin.y); ctx.lineTo(canvas.width, origin.y);
+  ctx.moveTo(origin.x, 0); ctx.lineTo(origin.x, canvas.height);
+  ctx.stroke();
+
+  const drawRefCircle = (r, color, dash) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.setLineDash(dash);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(origin.x, origin.y, r * view.scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawRefCircle(s.rTip, 'rgba(148, 163, 184, 0.25)', [4, 4]);
+  drawRefCircle(s.rPitch, 'rgba(56, 189, 248, 0.35)', [6, 3]);
+  drawRefCircle(s.rRoot, 'rgba(52, 211, 153, 0.35)', [3, 3]);
+
+  drawExactSprocket(s);
+
+  const showConstruct = document.getElementById('showConstruction').checked;
+  if (showConstruct && s.teethGeom.length > 0) {
+    const t0 = s.teethGeom[0];
+    ctx.save();
+    const pLine1Top = toScreen(0, s.rTip * 1.15);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(origin.x, origin.y);
+    ctx.lineTo(pLine1Top.x, pLine1Top.y);
+    ctx.stroke();
+
+    const pLine2Top = toScreen(Math.cos(t0.cAng) * s.rTip * 1.15, Math.sin(t0.cAng) * s.rTip * 1.15);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(origin.x, origin.y);
+    ctx.lineTo(pLine2Top.x, pLine2Top.y);
+    ctx.stroke();
+    ctx.restore();
+
+    s.teethGeom.forEach(t => {
+      if (!t.isWide && s.n > 36 && t.idx % 2 === 0) return;
+      const rLabel = s.rRoot - 2.3;
+      const pt = toScreen(Math.cos(t.cAng) * rLabel, Math.sin(t.cAng) * rLabel);
+      ctx.font = t.isWide ? 'bold 11px monospace' : '10px monospace';
+      ctx.fillStyle = t.isWide ? '#fbbf24' : 'rgba(148, 163, 184, 0.7)';
+      ctx.fillText(t.isWide ? `★${t.idx}` : `${t.idx}`, pt.x - 8, pt.y + 4);
+    });
+  }
+
+  const rRollPx = (s.rollerDia / 2) * view.scale;
+  s.rollers.forEach((r, idx) => {
+    const sc = toScreen(r.x, r.y);
+    ctx.strokeStyle = r.isTarget67 ? '#fbbf24' : '#38bdf8';
+    ctx.fillStyle = r.isTarget67 ? 'rgba(251,191,36,0.2)' : 'rgba(56,189,248,0.12)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y, rRollPx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`#${r.num}`, sc.x - 8, sc.y + 4);
+
+    if (idx < s.rollers.length - 1) {
+      const next = toScreen(s.rollers[idx + 1].x, s.rollers[idx + 1].y);
+      ctx.save();
+      ctx.strokeStyle = r.linkType === '內片' ? '#38bdf8' : '#fbbf24';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sc.x, sc.y); ctx.lineTo(next.x, next.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (r.isTarget67) {
+      const tipSc = toScreen(r.targetTip.x, r.targetTip.y);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sc.x, sc.y);
+      ctx.lineTo(tipSc.x, tipSc.y);
+      ctx.stroke();
+
+      const midX = (sc.x + tipSc.x) / 2 - 28;
+      const midY = (sc.y + tipSc.y) / 2 + 16;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(midX - 4, midY - 12, 64, 16);
+      ctx.fillStyle = '#fb7185';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`${r.distToTip.toFixed(2)}mm`, midX, midY);
+    }
+  });
+
+  if (s.roller1Contact) {
+    const pTanLine = toScreen(s.roller1Contact.tanLine.x, s.roller1Contact.tanLine.y);
+    const pTanRoot = toScreen(s.roller1Contact.tanRoot.x, s.roller1Contact.tanRoot.y);
+    ctx.fillStyle = '#34d399';
+    [pTanLine, pTanRoot].forEach(pt => {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}
+
+function drawExactSprocket(s) {
+  const origin = toScreen(0, 0);
+  ctx.save();
+  ctx.beginPath();
+
+  for (let i = 0; i < s.n; i++) {
+    const cur = s.teethGeom[i];
+    const nextCW = s.teethGeom[(i + 1) % s.n];
+
+    const pD = toScreen(cur.P_drive.x, cur.P_drive.y);
+    const pC = toScreen(cur.P_coast.x, cur.P_coast.y);
+    if (i === 0) ctx.moveTo(pD.x, pD.y);
+    else ctx.lineTo(pD.x, pD.y);
+    ctx.lineTo(pC.x, pC.y);
+
+    const pCLine = toScreen(cur.filletCoast.tanLine.x, cur.filletCoast.tanLine.y);
+    ctx.lineTo(pCLine.x, pCLine.y);
+
+    drawArcBetween(ctx, cur.filletCoast.center, cur.filletCoast.tanLine, cur.filletCoast.tanRoot, cur.curR);
+
+    const aRoot1 = Math.atan2(-cur.filletCoast.tanRoot.y, cur.filletCoast.tanRoot.x);
+    const aRoot2 = Math.atan2(-nextCW.filletDrive.tanRoot.y, nextCW.filletDrive.tanRoot.x);
+    ctx.arc(origin.x, origin.y, s.rRoot * view.scale, aRoot1, aRoot2, false);
+
+    drawArcBetween(ctx, nextCW.filletDrive.center, nextCW.filletDrive.tanRoot, nextCW.filletDrive.tanLine, s.L);
+
+    const pNextD = toScreen(nextCW.P_drive.x, nextCW.P_drive.y);
+    ctx.lineTo(pNextD.x, pNextD.y);
+  }
+
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.fill();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+
+  // 金色高亮加寬補強齒輪廓
+  s.teethGeom.forEach(cur => {
+    if (!cur.isWide) return;
+    ctx.save();
+    ctx.beginPath();
+    const pD = toScreen(cur.P_drive.x, cur.P_drive.y);
+    const pC = toScreen(cur.P_coast.x, cur.P_coast.y);
+    const pCLine = toScreen(cur.filletCoast.tanLine.x, cur.filletCoast.tanLine.y);
+    ctx.moveTo(pD.x, pD.y);
+    ctx.lineTo(pC.x, pC.y);
+    ctx.lineTo(pCLine.x, pCLine.y);
+    drawArcBetween(ctx, cur.filletCoast.center, cur.filletCoast.tanLine, cur.filletCoast.tanRoot, cur.curR);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+// 初始化與首次繪製
+initPresetDropdown();
+resizeCanvas();
+updateAndDraw();
+</script>
+</body>
+</html>
