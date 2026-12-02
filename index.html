@@ -19,8 +19,8 @@
     --rose: #fb7185;
   }
 
-  /* 修正全域重設選擇器為星號 (*) */
-  * {
+  /* 全域重設選擇器 */
+  *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -357,9 +357,9 @@
 
   <!-- 左側控制面板 -->
   <div class="sidebar-left">
-    <!-- 1. 10T - 55T 全齒數下拉選單（含 36T 雙款式） -->
+    <!-- 1. 10T - 55T 全齒數下拉選單 -->
     <div class="preset-bar">
-      <h3>⚡ 選擇標準齒片規格 <span>10T ～ 55T (共47款)</span></h3>
+      <h3>⚡ 選擇標準齒片規格 <span>10T ～ 55T (共51款)</span></h3>
       <select id="presetSelect" class="preset-select" onchange="applyPreset(this.value)"></select>
     </div>
 
@@ -373,7 +373,7 @@
         </div>
         <div class="field">
           <label>基礎節距 P (mm)</label>
-          <input type="number" id="pitch" value="12.40" step="0.005">
+          <input type="number" id="pitch" value="12.400" step="0.005">
         </div>
         <div class="field">
           <label>齒高 H (mm)</label>
@@ -529,60 +529,64 @@ let view = { x: 0, y: 0, scale: 8 };
 let isDragging = false, lastMouse = { x: 0, y: 0 };
 let simState = {};
 
-// 10T ~ 55T 完整規格表（36T 拆分為 36_1 與 36_2 避免鍵名覆蓋）
+// 10T ~ 55T 更新規格表
 const SPROCKET_SPECS = {
-  10: { label: "10T ", P: 12.40, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 118, wideC: 118, wideR: 3.50 },
-  11: { label: "11T GMX ", P: 12.40, H: 4.50, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 118, wideC: 118, wideR: 3.50 },
-  12: { label: "12T ", P: 12.40, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 93, angC: 113, wideC: 113, wideR: 3.85 },
-  13: { label: "13T GMX ", P: 12.54, H: 4.40, L: 3.75, R: 4.20, W: 3.55, angD: 98, angC: 98, wideC: 113, wideR: 3.85 },
-  14: { label: "14T ", P: 12.35, H: 4.75, L: 3.40, R: 4.15, W: 3.35, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  15: { label: "15T ", P: 12.40, H: 4.45, L: 3.40, R: 4.20, W: 3.35, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  16: { label: "16T ", P: 12.40, H: 4.45, L: 3.35, R: 4.15, W: 3.10, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  17: { label: "17T ", P: 12.45, H: 4.45, L: 3.45, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  18: { label: "18T LG ", P: 12.45, H: 4.45, L: 3.45, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  19: { label: "19T ", P: 12.45, H: 4.40, L: 3.40, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  20: { label: "20T ", P: 12.50, H: 4.45, L: 3.45, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  21: { label: "21T LG ", P: 12.45, H: 4.40, L: 3.40, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  22: { label: "22T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  23: { label: "23T ", P: 12.60, H: 4.50, L: 3.80, R: 4.30, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  24: { label: "24T LG ", P: 12.57, H: 4.45, L: 3.75, R: 4.25, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  25: { label: "25T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  26: { label: "26T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  27: { label: "27T LG ", P: 12.57, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  28: { label: "28T ", P: 12.57, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  29: { label: "29T ", P: 12.57, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  30: { label: "30T LG ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.83, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  31: { label: "31T ", P: 12.60, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  32: { label: "32T ", P: 12.60, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  33: { label: "33T ", P: 12.60, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  34: { label: "34T LG ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.79, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  35: { label: "35T ", P: 12.55, H: 4.50, L: 3.80, R: 4.25, W: 2.79, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  "36_1": { label: "36T LG第一波 ", P: 12.68, H: 4.72, L: 3.88, R: 4.00, W: 2.55, angD: 97, angC: 106, wideC: 123, wideR: 3.88 },
-  "36_2": { label: "36T LG第三波 ", P: 12.58, H: 4.72, L: 3.80, R: 4.00, W: 2.55, angD: 97, angC: 106, wideC: 123, wideR: 3.88 },
-  37: { label: "37T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  38: { label: "38T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  39: { label: "39T LG ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  40: { label: "40T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  41: { label: "41T LG ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  42: { label: "42T ", P: 12.67, H: 4.71, L: 3.80, R: 4.00, W: 3.01, angD: 94, angC: 95, wideC: 112, wideR: 4.00 },
-  43: { label: "43T ", P: 12.58, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  44: { label: "44T ", P: 12.65, H: 4.65, L: 3.88, R: 4.00, W: 3.00, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  45: { label: "45T LG ", P: 12.65, H: 4.65, L: 3.88, R: 4.00, W: 3.00, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
-  46: { label: "46T LG ", P: 12.59, H: 4.68, L: 3.75, R: 4.20, W: 3.00, angD: 97, angC: 97, wideC: 121, wideR: 3.88 },
-  47: { label: "47T ", P: 12.60, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 108, wideR: 3.85 },
-  48: { label: "48T LG ", P: 12.585, H: 4.65, L: 3.75, R: 4.20, W: 3.00, angD: 92, angC: 92, wideC: 118, wideR: 3.75 },
-  49: { label: "49T ", P: 12.60, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 108, wideR: 3.85 },
-  50: { label: "50T LG ", P: 12.66, H: 4.63, L: 3.82, R: 3.50, W: 3.50, angD: 97.48, angC: 97.48, wideC: 106, wideR: 3.50 },
-  51: { label: "51T ", P: 12.60, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 108, wideR: 3.85 },
-  52: { label: "52T ", P: 12.585, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 118, wideR: 3.85 },
-  53: { label: "53T ", P: 12.60, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 108, wideR: 3.85 },
-  54: { label: "54T ", P: 12.60, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 108, wideR: 3.85 },
-  55: { label: "55T ", P: 12.60, H: 4.70, L: 3.75, R: 4.2, W: 3.00, angD: 97.48, angC: 97.48, wideC: 108, wideR: 3.85 }
+  "10": { teeth: 10, label: "10T (HG+)", P: 12.400, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 112, wideC: 112, wideR: 3.50 },
+  "11_1": { teeth: 11, label: "11T (GMX-1)", P: 12.400, H: 4.50, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 118, wideC: 118, wideR: 3.50 },
+  "11_2": { teeth: 11, label: "11T (LG/HG+)", P: 12.410, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 98, angC: 110, wideC: 110, wideR: 3.50 },
+  "12_1": { teeth: 12, label: "12T (GMX-3)", P: 12.560, H: 4.48, L: 3.84, R: 3.84, W: 3.43, angD: 93, angC: 113, wideC: 113, wideR: 3.84 },
+  "12_2": { teeth: 12, label: "12T (HG+)", P: 12.400, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 93, angC: 110, wideC: 110, wideR: 3.50 },
+  "13_1": { teeth: 13, label: "13T (GMX-1)", P: 12.540, H: 4.40, L: 3.75, R: 4.20, W: 3.55, angD: 98, angC: 98, wideC: 113, wideR: 3.85 },
+  "13_2": { teeth: 13, label: "13T (LG/HG+)", P: 12.445, H: 4.75, L: 3.50, R: 4.20, W: 3.00, angD: 98, angC: 98, wideC: 108, wideR: 3.85 },
+  "14": { teeth: 14, label: "14T (HG+)", P: 12.350, H: 4.45, L: 3.40, R: 4.20, W: 3.35, angD: 98, angC: 98, wideC: 108, wideR: 3.85 },
+  "15": { teeth: 15, label: "15T (GMX-2)", P: 12.400, H: 4.45, L: 3.40, R: 4.20, W: 3.35, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "15_2": { teeth: 15, label: "15T (LG)", P: 12.500, H: 4.75, L: 3.60, R: 4.20, W: 3.00, angD: 98, angC: 98, wideC: 108, wideR: 3.85 },
+  "15_3": { teeth: 15, label: "15T (HG+)", P: 12.400, H: 4.45, L: 3.40, R: 4.20, W: 3.35, angD: 98, angC: 98, wideC: 108, wideR: 3.85 },
+  "16": { teeth: 16, label: "16T (GMX-2/HG+)", P: 12.400, H: 4.45, L: 3.35, R: 4.15, W: 3.10, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "17": { teeth: 17, label: "17T (GMX-2/HG+)", P: 12.450, H: 4.45, L: 3.45, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "18_1": { teeth: 18, label: "18T (GMX-2/LG)", P: 12.450, H: 4.45, L: 3.45, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "18_2": { teeth: 18, label: "18T (單速)", P: 12.600, H: 5.00, L: 3.75, R: 3.75, W: 3.00, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "19": { teeth: 19, label: "19T (GMX-2/HG+)", P: 12.450, H: 4.40, L: 3.40, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "20": { teeth: 20, label: "20T (GMX-1)", P: 12.500, H: 4.45, L: 3.45, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "21": { teeth: 21, label: "21T (GMX-2/LG/HG+)", P: 12.450, H: 4.40, L: 3.40, R: 4.20, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "22": { teeth: 22, label: "22T", P: 12.570, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "23": { teeth: 23, label: "23T (HG+)", P: 12.600, H: 4.50, L: 3.80, R: 4.30, W: 2.91, angD: 98, angC: 98, wideC: 98, wideR: 4.30 },
+  "24": { teeth: 24, label: "24T (GMX-1+2/LG/HG+)", P: 12.570, H: 4.45, L: 3.75, R: 4.25, W: 2.95, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "25": { teeth: 25, label: "25T (HG+)", P: 12.550, H: 4.50, L: 3.80, R: 4.25, W: 2.91, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "26": { teeth: 26, label: "26T", P: 12.580, H: 4.50, L: 3.80, R: 4.25, W: 2.90, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "27": { teeth: 27, label: "27T (LG-2/HG+)", P: 12.570, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "28": { teeth: 28, label: "28T (GMX-1+2/LG/HG+)", P: 12.570, H: 4.40, L: 3.75, R: 4.25, W: 2.85, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "29": { teeth: 29, label: "29T", P: 12.580, H: 4.70, L: 3.75, R: 4.25, W: 2.80, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "30": { teeth: 30, label: "30T (LG-2/HG+)", P: 12.550, H: 4.50, L: 3.80, R: 4.25, W: 2.83, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "31": { teeth: 31, label: "31T", P: 12.580, H: 4.70, L: 3.75, R: 4.25, W: 2.80, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "32": { teeth: 32, label: "32T (GMX-2/LG/HG+)", P: 12.600, H: 4.35, L: 3.80, R: 4.25, W: 2.60, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "33": { teeth: 33, label: "33T", P: 12.590, H: 4.70, L: 3.75, R: 4.20, W: 2.80, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "34": { teeth: 34, label: "34T (GMX-1/LG-2+3/HG+)", P: 12.550, H: 4.50, L: 3.80, R: 4.25, W: 2.79, angD: 98, angC: 98, wideC: 98, wideR: 4.25 },
+  "35": { teeth: 35, label: "35T", P: 12.590, H: 4.70, L: 3.75, R: 4.20, W: 2.80, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "36_1": { teeth: 36, label: "36T (GMX-2/LG-1/HG+)", P: 12.680, H: 4.72, L: 3.88, R: 4.00, W: 2.55, angD: 97.43, angC: 106.48, wideC: 123.18, wideR: 3.88 },
+  "36_2": { teeth: 36, label: "36T (LG-3)", P: 12.580, H: 4.72, L: 3.80, R: 4.00, W: 2.65, angD: 98, angC: 106.48, wideC: 118, wideR: 3.85 },
+  "37": { teeth: 37, label: "37T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "38": { teeth: 38, label: "38T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "39": { teeth: 39, label: "39T (LG-2)", P: 12.580, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 98, wideR: 4.20 },
+  "40": { teeth: 40, label: "40T (GMX-1/HG+)", P: 12.580, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "41": { teeth: 41, label: "41T (LG-3)", P: 12.580, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.88 },
+  "42": { teeth: 42, label: "42T (GMX-2)", P: 12.667, H: 4.71, L: 3.80, R: 4.01, W: 3.01, angD: 93.85, angC: 94.61, wideC: 111.82, wideR: 4.01 },
+  "43": { teeth: 43, label: "43T (LG-1)", P: 12.580, H: 4.40, L: 3.75, R: 4.20, W: 2.65, angD: 98, angC: 98, wideC: 118, wideR: 3.85 },
+  "44": { teeth: 44, label: "44T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 98, angC: 98, wideC: 110, wideR: 3.85 },
+  "45": { teeth: 45, label: "45T (LG-2/HG+)", P: 12.580, H: 4.65, L: 3.75, R: 4.20, W: 2.65, angD: 98.00, angC: 98.00, wideC: 98.00, wideR: 4.20 },
+  "46_1": { teeth: 46, label: "46T (LG-3/HG+)", P: 12.590, H: 4.68, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "46_2": { teeth: 46, label: "46T (GMX-1)", P: 12.652, H: 4.68, L: 3.88, R: 4.00, W: 3.00, angD: 97.48, angC: 97.48, wideC: 120.63, wideR: 3.88 },
+  "47": { teeth: 47, label: "47T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "48": { teeth: 48, label: "48T (LG-2)", P: 12.585, H: 4.65, L: 3.75, R: 4.20, W: 3.00, angD: 92.00, angC: 92.00, wideC: 118, wideR: 3.85 },
+  "49": { teeth: 49, label: "49T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "50": { teeth: 50, label: "50T (GMX-2/LG-1)", P: 12.662, H: 4.62, L: 3.82, R: 3.50, W: 3.50, angD: 95.19, angC: 106, wideC: 106, wideR: 3.50 },
+  "51": { teeth: 51, label: "51T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "52": { teeth: 52, label: "52T (HG+)", P: 12.585, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "53": { teeth: 53, label: "53T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "54": { teeth: 54, label: "54T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 },
+  "55": { teeth: 55, label: "55T", P: 12.600, H: 4.70, L: 3.75, R: 4.20, W: 3.00, angD: 97.48, angC: 97.48, wideC: 97.48, wideR: 4.20 }
 };
 
-/**
- * 走訪 SPROCKET_SPECS 建立下拉選單，完整呈現包含 36_1 與 36_2 的所有規格
- */
 function initPresetDropdown() {
   const sel = document.getElementById('presetSelect');
   sel.innerHTML = '';
@@ -595,14 +599,11 @@ function initPresetDropdown() {
   });
 }
 
-/**
- * 套用指定規格鍵值（如 "15"、"36_1"、"36_2"）至參數欄位並重繪
- */
 function applyPreset(specKey) {
   const p = SPROCKET_SPECS[specKey];
   if (!p) return;
 
-  const n = parseInt(specKey, 10);
+  const n = p.teeth || parseInt(specKey, 10);
   document.getElementById('teeth').value = n;
   document.getElementById('pitch').value = p.P;
   document.getElementById('toothHeight').value = p.H;
@@ -622,9 +623,6 @@ function applyPreset(specKey) {
   resetView();
 }
 
-/**
- * 解析加寬齒位輸入字串（支援逗號、全形逗號、頓號、空格、換行、分號與範圍如 1-2）
- */
 function parseWideTeeth(rawStr, maxTeeth) {
   const result = new Set();
   if (!rawStr) return result;
@@ -682,14 +680,12 @@ function renderWideTags(wideSet, enableWide) {
   });
 }
 
-// 綁定輸入變更事件
 document.querySelectorAll('input, select, textarea').forEach(el => {
   if (el.id !== 'presetSelect') {
     el.addEventListener('input', updateAndDraw);
   }
 });
 
-// 畫布縮放與平移事件
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
   view.scale *= e.deltaY < 0 ? 1.15 : 0.87;
@@ -748,9 +744,6 @@ function focus67() {
   draw();
 }
 
-/**
- * 計算齒廓與齒底圓及齒面線段相切之圓弧幾何
- */
 function buildTangentArc(P_tip, dirLine, grooveNormal, rRoot, rArc) {
   const Ax = P_tip.x + grooveNormal.x * rArc;
   const Ay = P_tip.y + grooveNormal.y * rArc;
@@ -780,9 +773,6 @@ function buildTangentArc(P_tip, dirLine, grooveNormal, rRoot, rArc) {
   };
 }
 
-/**
- * 將弧度轉換為 12 小時制鐘點字串（如 12:00, 6:30）
- */
 function radToClockStr(rad) {
   let deg = (rad * 180 / Math.PI) % 360;
   if (deg < 0) deg += 360;
@@ -793,9 +783,6 @@ function radToClockStr(rad) {
   return `${hr}:${min.toString().padStart(2, '0')}`;
 }
 
-/**
- * 執行齒廓幾何計算、多目鏈條滾子展開與量測更新
- */
 function updateAndDraw() {
   const n = Math.max(3, parseInt(document.getElementById('teeth').value, 10) || 15);
   const P = parseFloat(document.getElementById('pitch').value) || 12.40;
@@ -813,15 +800,15 @@ function updateAndDraw() {
   const wideAngCoast = parseFloat(document.getElementById('wideAngCoast').value) || 118;
   const wideArcR = parseFloat(document.getElementById('wideArcR').value) || 3.85;
 
-  // 僅在目前下拉選單所選款式之齒數與 n 不符時才同步，避免覆蓋 36_1 / 36_2 的選擇
   const presetSel = document.getElementById('presetSelect');
   const currentPresetKey = presetSel.value;
-  const currentPresetTeeth = parseInt(currentPresetKey, 10);
+  const currentPresetTeeth = SPROCKET_SPECS[currentPresetKey]?.teeth ?? parseInt(currentPresetKey, 10);
   if (currentPresetTeeth !== n) {
-    if (n === 36) {
-      if (SPROCKET_SPECS["36_1"]) presetSel.value = "36_1";
-    } else if (SPROCKET_SPECS[n]) {
+    if (SPROCKET_SPECS[String(n)]) {
       presetSel.value = String(n);
+    } else {
+      const found = Object.entries(SPROCKET_SPECS).find(([, sp]) => sp.teeth === n);
+      if (found) presetSel.value = found[0];
     }
   }
 
@@ -834,7 +821,6 @@ function updateAndDraw() {
     document.getElementById('rollerCount').value = rollerCount;
   }
 
-  // 1. 連鎖公式計算節圓徑、齒底徑與齒頂徑
   const Dr = P / Math.sin(Math.PI / n);
   const Droot = Dr - 2 * L;
   const Dtip = Droot + 2 * H;
@@ -850,7 +836,6 @@ function updateAndDraw() {
   const halfTheta = Math.PI / n;
   const halfTipAng = Math.asin(Math.min(0.9, (W / 2) / rTip));
 
-  // 2. 建構每一齒幾何（支援指定齒號套用加寬非驅動角與加寬弧 R）
   const teethGeom = [];
   for (let i = 0; i < n; i++) {
     const toothIndex = i + 1;
@@ -901,7 +886,6 @@ function updateAndDraw() {
     });
   }
 
-  // 3. 第 1 滾子（12 點鐘方向）雙相切定位
   const rRoller = rollerDia / 2;
   const t0 = teethGeom[0];
   const roller1Contact = buildTangentArc(t0.P_drive, t0.dirDrive, t0.grooveNormDrive, rRoot, rRoller);
@@ -909,7 +893,6 @@ function updateAndDraw() {
   const rollerOrbitR = Math.max(1, Math.hypot(r1Center.x, r1Center.y));
   let curAng = Math.atan2(r1Center.y, r1Center.x);
 
-  // 4. 逆時針展開滾子並計算距離量測
   const rollers = [];
   const target67Rollers = [];
 
@@ -954,7 +937,6 @@ function updateAndDraw() {
     rPitch, rRoot, rTip, teethGeom, rollers, roller1Contact, target67Rollers
   };
 
-  // 更新 6~7 點鐘方向目標卡片
   const targetBox = document.getElementById('target67List');
   targetBox.innerHTML = '';
   if (target67Rollers.length === 0) {
@@ -974,7 +956,6 @@ function updateAndDraw() {
     });
   }
 
-  // 更新逆時針逐顆滾子運動學明細表
   const tbody = document.getElementById('rollerTable');
   tbody.innerHTML = '';
   rollers.forEach(r => {
@@ -1163,7 +1144,6 @@ function drawExactSprocket(s) {
   ctx.stroke();
   ctx.restore();
 
-  // 金色高亮加寬補強齒輪廓
   s.teethGeom.forEach(cur => {
     if (!cur.isWide) return;
     ctx.save();
@@ -1182,7 +1162,6 @@ function drawExactSprocket(s) {
   });
 }
 
-// 初始化與首次繪製
 initPresetDropdown();
 resizeCanvas();
 updateAndDraw();
