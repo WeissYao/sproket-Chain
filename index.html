@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>飛輪齒廓精確幾何建構與多目鏈條滾子量測器 (10T-55T 完整版)</title>
 <style>
-  /* 設計變數與暗色工程主題 */
   :root {
     --bg-dark: #0f172a;
     --bg-panel: #1e293b;
@@ -19,7 +18,6 @@
     --rose: #fb7185;
   }
 
-  /* 全域重設選擇器 */
   *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
@@ -36,7 +34,6 @@
     font-size: 13px;
   }
 
-  /* 左側參數面板 */
   .sidebar-left {
     width: 365px;
     background: var(--bg-panel);
@@ -163,7 +160,6 @@
     font-family: monospace;
   }
 
-  /* 加寬齒位管理樣式 */
   .wide-box {
     margin-top: 8px;
     padding-top: 8px;
@@ -225,7 +221,6 @@
     color: #fecdd3;
   }
 
-  /* 中央 CAD 畫布區 */
   .canvas-area {
     flex: 1;
     position: relative;
@@ -259,6 +254,18 @@
     border-color: var(--cyan);
   }
 
+  .btn-dxf {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border: 1px solid #34d399;
+    font-weight: 600;
+  }
+
+  .btn-dxf:hover {
+    background: rgba(16, 185, 129, 0.32);
+    border-color: #6ee7b7;
+  }
+
   canvas {
     flex: 1;
     width: 100%;
@@ -271,7 +278,6 @@
     cursor: grabbing;
   }
 
-  /* 右側量測與運動學面板 */
   .sidebar-right {
     width: 340px;
     background: var(--bg-panel);
@@ -355,15 +361,12 @@
 </head>
 <body>
 
-  <!-- 左側控制面板 -->
   <div class="sidebar-left">
-    <!-- 1. 10T - 55T 全齒數下拉選單 -->
     <div class="preset-bar">
       <h3>⚡ 選擇標準齒片規格 <span>10T ～ 55T (共51款)</span></h3>
       <select id="presetSelect" class="preset-select" onchange="applyPreset(this.value)"></select>
     </div>
 
-    <!-- 2. 齒片基礎尺寸 -->
     <div class="section">
       <div class="section-title">1. 齒片基礎尺寸與連鎖公式</div>
       <div class="grid-2">
@@ -391,7 +394,6 @@
       </div>
     </div>
 
-    <!-- 3. 齒面夾角、齒寬與任意多組加寬齒設定 -->
     <div class="section">
       <div class="section-title">2. 齒面夾角、齒寬與雙圓弧約束</div>
       <div class="grid-2">
@@ -444,7 +446,6 @@
       </div>
     </div>
 
-    <!-- 4. 鏈條滾子與內外鏈片節距 -->
     <div class="section">
       <div class="section-title">3. 鏈條滾子與內外鏈片節距</div>
       <div class="grid-2">
@@ -483,18 +484,17 @@
     </div>
   </div>
 
-  <!-- 中央畫布區 -->
   <div class="canvas-area">
     <div class="toolbar">
       <button class="btn-tool" onclick="resetView()">🔍 全視圖 (Fit)</button>
       <button class="btn-tool" onclick="focus12()">🕛 對焦 12 點鐘雙相切基準</button>
       <button class="btn-tool" onclick="focus67()">🕕 對焦 6~7 點鐘量測區</button>
+      <button class="btn-tool btn-dxf" onclick="exportToothProfileDXF()">📐 匯出齒輪廓 DXF（僅齒輪廓）</button>
       <span style="margin-left:auto; font-size:11px; color:var(--text-muted);">滾輪縮放 ｜ 左鍵按住平移 ｜ 金色齒廓為加寬補強齒</span>
     </div>
     <canvas id="cadCanvas"></canvas>
   </div>
 
-  <!-- 右側量測與運動學面板 -->
   <div class="sidebar-right">
     <div class="metric-card">
       <h4>📐 6～7 點鐘方向：滾子中心 → 當齒驅動齒尖距離</h4>
@@ -529,7 +529,6 @@ let view = { x: 0, y: 0, scale: 8 };
 let isDragging = false, lastMouse = { x: 0, y: 0 };
 let simState = {};
 
-// 10T ~ 55T 更新規格表
 const SPROCKET_SPECS = {
   "10": { teeth: 10, label: "10T (HG+)", P: 12.400, H: 5.00, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 112, wideC: 112, wideR: 3.50 },
   "11_1": { teeth: 11, label: "11T (GMX-1)", P: 12.400, H: 4.50, L: 3.50, R: 3.50, W: 3.00, angD: 92, angC: 118, wideC: 118, wideR: 3.50 },
@@ -972,6 +971,85 @@ function updateAndDraw() {
   });
 
   draw();
+}
+
+/**
+ * 僅依據目前齒輪廓幾何（teethGeom, rRoot, L）產生 AutoCAD DXF（LINE + ARC）
+ * 不含滾子、參考圓、輔助線與文字標記
+ */
+function exportToothProfileDXF() {
+  const s = simState;
+  if (!s || !s.teethGeom || s.teethGeom.length === 0) return;
+
+  const layer = 'TOOTH_PROFILE';
+  const entities = [];
+
+  const pushLine = (p1, p2) => {
+    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 1e-6) return;
+    entities.push(
+      `0\nLINE\n8\n${layer}\n` +
+      `10\n${p1.x.toFixed(6)}\n20\n${p1.y.toFixed(6)}\n30\n0.0\n` +
+      `11\n${p2.x.toFixed(6)}\n21\n${p2.y.toFixed(6)}\n31\n0.0\n`
+    );
+  };
+
+  // DXF ARC 固定逆時針（50 -> 51）：確保走兩點間較短的圓弧路徑，避免繞成大圓
+  const pushArcShortCCW = (center, r, pA, pB) => {
+    if (r < 1e-6) return;
+    let a1 = ((Math.atan2(pA.y - center.y, pA.x - center.x) * 180 / Math.PI) % 360 + 360) % 360;
+    let a2 = ((Math.atan2(pB.y - center.y, pB.x - center.x) * 180 / Math.PI) % 360 + 360) % 360;
+    const ccwSweep = (a2 - a1 + 360) % 360;
+
+    if (ccwSweep < 1e-4) return;
+    if (ccwSweep > 180) {
+      [a1, a2] = [a2, a1];
+    }
+
+    entities.push(
+      `0\nARC\n8\n${layer}\n` +
+      `10\n${center.x.toFixed(6)}\n20\n${center.y.toFixed(6)}\n30\n0.0\n` +
+      `40\n${r.toFixed(6)}\n50\n${a1.toFixed(6)}\n51\n${a2.toFixed(6)}\n`
+    );
+  };
+
+  for (let i = 0; i < s.n; i++) {
+    const cur = s.teethGeom[i];
+    const nextCW = s.teethGeom[(i + 1) % s.n];
+
+    // 1. 齒頂線段
+    pushLine(cur.P_drive, cur.P_coast);
+    // 2. 非驅動側直線段
+    pushLine(cur.P_coast, cur.filletCoast.tanLine);
+    // 3. 非驅動側切圓弧
+    pushArcShortCCW(cur.filletCoast.center, cur.curR, cur.filletCoast.tanRoot, cur.filletCoast.tanLine);
+    // 4. 齒根圓弧
+    pushArcShortCCW({ x: 0, y: 0 }, s.rRoot, cur.filletCoast.tanRoot, nextCW.filletDrive.tanRoot);
+    // 5. 驅動側切圓弧
+    pushArcShortCCW(nextCW.filletDrive.center, s.L, nextCW.filletDrive.tanRoot, nextCW.filletDrive.tanLine);
+    // 6. 驅動側直線段
+    pushLine(nextCW.filletDrive.tanLine, nextCW.P_drive);
+  }
+
+  const dxfContent =
+    `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n` +
+    `0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n1\n` +
+    `0\nLAYER\n2\n${layer}\n70\n0\n62\n7\n6\nCONTINUOUS\n` +
+    `0\nENDTAB\n0\nENDSEC\n` +
+    `0\nSECTION\n2\nENTITIES\n` +
+    entities.join('') +
+    `0\nENDSEC\n0\nEOF\n`;
+
+  const presetLabel = document.getElementById('presetSelect')?.selectedOptions?.[0]?.textContent?.trim() || `${s.n}T`;
+  const safeName = presetLabel.replace(/[\\/:*?"<>|\s]+/g, '_');
+  const blob = new Blob([dxfContent], { type: 'application/dxf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safeName}_tooth_profile.dxf`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function toScreen(x, y) {
